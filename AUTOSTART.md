@@ -1,11 +1,11 @@
 # Turing Smart Screen — autostart & control
 
-How the 3.5" system-stats display is set up to run automatically on this Fedora 44 / KDE machine, and how to control it.
+How the 8.8" system-stats display is set up to run automatically on this Fedora 44 / KDE machine, and how to control it.
 
 ## What's running
 
-- **Theme:** `MinimalDark35` (in `res/themes/MinimalDark35/`)
-- **Config:** `config.yaml` — `THEME: MinimalDark35`, `REVISION: A`, `COM_PORT: AUTO`
+- **Theme:** `MinimalDark88` (in `res/themes/MinimalDark88/`)
+- **Config:** `config.yaml` — `THEME: MinimalDark88`, `REVISION: TUR_USB`, `COM_PORT: AUTO`
 - **Launcher:** a **systemd `--user` service**, not a desktop autostart entry.
 
 ## Why a systemd service (not KDE Autostart)
@@ -25,14 +25,14 @@ screen re-appears on USB, `COM_PORT: AUTO` re-discovers it with no intervention.
 
 ```ini
 [Unit]
-Description=Turing Smart Screen system stats display (MinimalDark35 theme)
+Description=Turing Smart Screen system stats display (MinimalDark88 theme)
 After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
 Type=simple
-WorkingDirectory=/home/ben/turing-smart-screen-python
-ExecStart=/home/ben/turing-smart-screen-python/venv/bin/python /home/ben/turing-smart-screen-python/main.py
+WorkingDirectory=/home/ben/Dev/Personal/turing-smart-screen-python
+ExecStart=/home/ben/Dev/Personal/turing-smart-screen-python/venv/bin/python /home/ben/Dev/Personal/turing-smart-screen-python/main.py
 Restart=always
 RestartSec=5
 
@@ -41,7 +41,7 @@ WantedBy=graphical-session.target
 ```
 
 It runs the project's **venv** Python (`venv/bin/python`), so its dependencies
-(psutil, babel, etc.) are available.
+(psutil, babel, pynvml, etc.) are available.
 
 ## Controlling it
 
@@ -64,7 +64,7 @@ systemctl --user daemon-reload && systemctl --user restart turing-smart-screen
 ## Running `configure.py` (stop the service first!)
 
 `configure.py` opens the **same display device** the service is using. A USB display
-(`REVISION: TUR_USB`, e.g. the 8.8") can only be claimed by **one** process at a time,
+(`REVISION: TUR_USB`, the 8.8") can only be claimed by **one** process at a time,
 so a running service will make configure fail with a busy / `Access denied` error.
 Stop the service first, then hand the display back when done:
 
@@ -80,14 +80,14 @@ you `start` it, so configure won't be fighting a respawn every 5s in the backgro
 ## Changing the theme / display
 
 1. Edit `config.yaml` (theme name, brightness, network interfaces, etc.).
-2. To regenerate the `MinimalDark35` layout: edit constants in
-   `res/themes/MinimalDark35/_gen_theme.py`, then
+2. To regenerate the `MinimalDark88` layout: edit constants in
+   `res/themes/MinimalDark88/_gen_theme.py`, then
    `python3 _gen_theme.py` (and `make_background.py` for the background image).
 3. `systemctl --user restart turing-smart-screen`.
 
 To preview without hardware, set `REVISION: SIMU` in `config.yaml`, run
 `./venv/bin/python main.py`, and open <http://localhost:5678> (writes `screencap.png`).
-Set it back to `REVISION: A` for the real screen.
+Set it back to `REVISION: TUR_USB` for the real screen.
 
 ## Troubleshooting: screen doesn't return after suspend
 
@@ -95,14 +95,15 @@ If it drops off USB on *every* suspend (not just a one-off cable issue), that's 
 autosuspend powering down the port. Identify the device and pin it with a udev rule:
 
 ```bash
-lsusb              # find the screen's vendor:product, e.g. 1a86:7523 (CH340 serial)
+lsusb              # find the screen's vendor:product ID
 ```
 
-Then create `/etc/udev/rules.d/99-turing-screen.rules` (root):
+Then create `/etc/udev/rules.d/99-turing-screen.rules` (root), substituting the
+`idVendor`/`idProduct` that `lsusb` showed for your screen:
 
 ```
 # disable USB autosuspend for the Turing smart screen
-ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="7523", TEST=="power/control", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="XXXX", ATTR{idProduct}=="YYYY", TEST=="power/control", ATTR{power/control}="on"
 ```
 
 `sudo udevadm control --reload && sudo udevadm trigger`, then replug.

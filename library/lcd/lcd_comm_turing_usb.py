@@ -113,13 +113,18 @@ def _encode_jpeg_under_limit(image: Image.Image, *, max_bytes: int, quality: int
 
 
 def send_pil_image_auto(dev, image: Image.Image, *, max_bytes: int = MAX_IMAGE_PAYLOAD_DEFAULT, ) -> None:
+    _t0 = time.perf_counter()
     # First try PNG (preferred)
     png = _encode_png(image)
     if len(png) <= max_bytes:
+        if _PROFILE_SENDS:
+            _profile_record((time.perf_counter() - _t0) * 1000.0)
         send_image(dev, png)
         return
     # Fallback to JPEG when over limit (default behavior)
     jpg = _encode_jpeg_under_limit(image, max_bytes=max_bytes, quality=90, subsampling=-1)
+    if _PROFILE_SENDS:
+        _profile_record((time.perf_counter() - _t0) * 1000.0)
     send_jpeg(dev, jpg)
 
 
@@ -745,8 +750,39 @@ def send_video(dev, video_path, loop=False):
 
 def _encode_png(image: Image.Image) -> bytes:
     buffer = BytesIO()
-    image.save(buffer, format="PNG", compress_level=9)
+    # compress_level=1: full-frame PNG is re-encoded on *every* element update
+    # (this protocol has no region-blit command), so encode speed dominates CPU.
+    # Level 1 is ~5x faster than 9 for <15% larger payload, still far under the
+    # 1 MB device limit. Lossless either way.
+    image.save(buffer, format="PNG", compress_level=1)
     return buffer.getvalue()
+
+
+# Optional send-rate instrumentation: when enabled, logs full-frame sends/sec
+# and cumulative encode time every ~10 s. Off by default; set TSS_SEND_PROFILE=1
+# to turn it on for diagnosing display CPU usage.
+_PROFILE_SENDS = os.environ.get("TSS_SEND_PROFILE", "0") == "1"
+_prof_window_start = time.monotonic()
+_prof_send_count = 0
+_prof_encode_ms = 0.0
+
+
+def _profile_record(encode_ms: float) -> None:
+    global _prof_window_start, _prof_send_count, _prof_encode_ms
+    _prof_send_count += 1
+    _prof_encode_ms += encode_ms
+    now = time.monotonic()
+    elapsed = now - _prof_window_start
+    if elapsed >= 10.0:
+        logger.info(
+            "TUR_USB send profile: %.1f full-frame sends/s, %.1f ms encode/s (%.1f%% of one core)",
+            _prof_send_count / elapsed,
+            _prof_encode_ms / elapsed,
+            _prof_encode_ms / elapsed / 10.0,
+        )
+        _prof_window_start = now
+        _prof_send_count = 0
+        _prof_encode_ms = 0.0
 
 
 def upload_file(dev, file_path: str) -> bool:
@@ -984,6 +1020,19 @@ class LcdCommTuringUSB(LcdComm):
 
         if image_width != image.size[0] or image_height != image.size[1]:
             image = image.crop((0, 0, image_width, image_height))
+
+        # No-change guard: this protocol has no region blit, so every element
+        # update re-encodes and resends the WHOLE framebuffer. Many elements
+        # (temps, fan, total-mem, idle graphs) are byte-identical cycle to
+        # cycle. Pasting an RGB image into the RGBA state only touches the RGB
+        # channels, so if the incoming image matches the region's RGB we can
+        # skip the paste/rotate/encode/send entirely. Sub-ms crop+compare vs a
+        # ~7 ms full-frame encode + USB transfer.
+        if image.mode == "RGB":
+            region = self.current_state.crop(
+                (x, y, x + image_width, y + image_height)).convert("RGB")
+            if image.tobytes() == region.tobytes():
+                return
 
         # Paste new image over existing screen state
         self.current_state.paste(image, (x, y))
