@@ -1,7 +1,8 @@
 """Run the app's main.py against a fake TUR_USB display and report what it sent.
 
-usage: fake_display_run.py APP_DIR MODE SECONDS   (run with DISPLAY unset to skip the tray icon)
-  MODE run         run for SECONDS, then print counters and exit 0
+usage: fake_display_run.py APP_DIR MODE SECONDS [FRAME.png]   (run with DISPLAY unset to skip the tray icon)
+  MODE run         run for SECONDS, then print counters and exit 0; FRAME.png gets the last frame
+                   sent, upright, which previews a theme with live readings and no display
   MODE disconnect  as run, but the fake display drops off the bus halfway through
   MODE absent      no display at all (nonexistent vendor ID)
 """
@@ -14,6 +15,7 @@ import threading
 import time
 
 app, mode, seconds = sys.argv[1], sys.argv[2], float(sys.argv[3])
+frame_path = os.path.abspath(sys.argv[4]) if len(sys.argv) > 4 else None
 os.chdir(app)
 sys.path.insert(0, app)
 sys.argv = ["main.py"]
@@ -104,6 +106,8 @@ def report(status):
         want = display.lcd.current_state.transpose(Image.Transpose.ROTATE_180)
         out["last_frame_matches_state"] = shown.tobytes() == want.tobytes()
         out["frames"] = fake.frames
+        if frame_path:
+            shown.transpose(Image.Transpose.ROTATE_180).convert("RGB").save(frame_path)
     print("RESULT " + json.dumps(out), flush=True)
     os._exit(0)
 

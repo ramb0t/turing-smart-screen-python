@@ -6,12 +6,12 @@ from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
 
 W, H    = 480, 1920
-BG      = (14, 15, 18)
-BORDER  = (95, 110, 138)
-DIVIDER = (50, 56, 70)
-ACCENT  = (95, 179, 214)
-ACCENT_DIM = (70, 130, 160)
-SUBTLE  = (90, 94, 102)
+BG      = (4, 6, 6)
+BORDER  = (62, 112, 104)
+DIVIDER = (28, 50, 47)
+ACCENT  = (46, 212, 176)
+ACCENT_DIM = (30, 140, 122)
+SUBTLE  = (92, 110, 105)
 
 FONTS     = Path(__file__).resolve().parents[2] / "fonts"
 F_SECTION = ImageFont.truetype(str(FONTS / "jetbrains-mono" / "JetBrainsMono-ExtraBold.ttf"), 26)
@@ -57,7 +57,8 @@ d.text((PAD_X, 370), "CCD1", font=F_LABEL, fill=ACCENT_DIM)
 d.text((PAD_X, 852), "GPU UTIL %", font=F_SUB, fill=SUBTLE)
 
 # ── MEM section sub-label ───────────────────────────────────────────────────
-d.text((PAD_X, 1044), "used", font=F_SUB, fill=SUBTLE)
+d.text((164, 1059), "used", font=F_SUB, fill=SUBTLE)
+d.text((106, 1085), "total", font=F_SUB, fill=SUBTLE)
 
 # ── NET labels ──────────────────────────────────────────────────────────────
 d.text((PAD_X, 1222), "ETH  ↓", font=F_SUB, fill=SUBTLE)

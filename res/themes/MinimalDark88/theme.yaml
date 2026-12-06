@@ -28,7 +28,7 @@ STATS:
         Y: 8
         FONT: jetbrains-mono/JetBrainsMono-ExtraBold.ttf
         FONT_SIZE: 60
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
     DAY:
@@ -39,7 +39,7 @@ STATS:
         Y: 10
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 22
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
     DATE:
@@ -50,7 +50,7 @@ STATS:
         Y: 42
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 18
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
@@ -65,7 +65,7 @@ STATS:
         Y: 126
         FONT: jetbrains-mono/JetBrainsMono-ExtraBold.ttf
         FONT_SIZE: 58
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
       GRAPH:
@@ -76,9 +76,9 @@ STATS:
         HEIGHT: 22
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
       LINE_GRAPH:
         SHOW: True
         X: 20
@@ -89,7 +89,7 @@ STATS:
         MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: False
-        LINE_COLOR: 95, 179, 214
+        LINE_COLOR: 46, 212, 176
         LINE_WIDTH: 2
         AXIS: False
         BACKGROUND_IMAGE: background.png
@@ -102,7 +102,7 @@ STATS:
         Y: 130
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 44
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
     FREQUENCY:
@@ -114,7 +114,7 @@ STATS:
         Y: 202
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 28
-        FONT_COLOR: 95, 179, 214
+        FONT_COLOR: 46, 212, 176
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
     FAN_SPEED:
@@ -126,7 +126,7 @@ STATS:
         Y: 207
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 20
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
@@ -142,7 +142,7 @@ STATS:
         Y: 688
         FONT: jetbrains-mono/JetBrainsMono-ExtraBold.ttf
         FONT_SIZE: 58
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
       GRAPH:
@@ -153,9 +153,9 @@ STATS:
         HEIGHT: 22
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
       LINE_GRAPH:
         SHOW: True
         X: 20
@@ -166,7 +166,7 @@ STATS:
         MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: False
-        LINE_COLOR: 95, 179, 214
+        LINE_COLOR: 46, 212, 176
         LINE_WIDTH: 2
         AXIS: False
         BACKGROUND_IMAGE: background.png
@@ -178,7 +178,7 @@ STATS:
         Y: 693
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 44
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
     MEMORY_PERCENT:
@@ -190,9 +190,9 @@ STATS:
         HEIGHT: 14
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 70, 130, 160
+        BAR_COLOR: 30, 140, 122
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     MEMORY_USED:
       SHOW: False
     MEMORY_TOTAL:
@@ -210,7 +210,7 @@ STATS:
         Y: 1048
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 44
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
       GRAPH:
@@ -221,9 +221,9 @@ STATS:
         HEIGHT: 20
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
       LINE_GRAPH:
         SHOW: True
         X: 20
@@ -234,7 +234,7 @@ STATS:
         MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: False
-        LINE_COLOR: 95, 179, 214
+        LINE_COLOR: 46, 212, 176
         LINE_WIDTH: 2
         AXIS: False
         BACKGROUND_IMAGE: background.png
@@ -257,20 +257,20 @@ STATS:
           Y: 1222
           FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
           FONT_SIZE: 22
-          FONT_COLOR: 95, 179, 214
+          FONT_COLOR: 46, 212, 176
           BACKGROUND_IMAGE: background.png
           ANCHOR: rt
         LINE_GRAPH:
           SHOW: True
           X: 20
-          Y: 1238
+          Y: 1246
           WIDTH: 440
-          HEIGHT: 120
+          HEIGHT: 112
           MIN_VALUE: 0
           MAX_VALUE: 1000000
           HISTORY_SIZE: 120
           AUTOSCALE: True
-          LINE_COLOR: 95, 179, 214
+          LINE_COLOR: 46, 212, 176
           LINE_WIDTH: 2
           AXIS: False
           BACKGROUND_IMAGE: background.png
@@ -282,20 +282,20 @@ STATS:
           Y: 1366
           FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
           FONT_SIZE: 22
-          FONT_COLOR: 95, 179, 214
+          FONT_COLOR: 46, 212, 176
           BACKGROUND_IMAGE: background.png
           ANCHOR: rt
         LINE_GRAPH:
           SHOW: True
           X: 20
-          Y: 1382
+          Y: 1390
           WIDTH: 440
-          HEIGHT: 120
+          HEIGHT: 112
           MIN_VALUE: 0
           MAX_VALUE: 1000000
           HISTORY_SIZE: 120
           AUTOSCALE: True
-          LINE_COLOR: 70, 130, 160
+          LINE_COLOR: 30, 140, 122
           LINE_WIDTH: 2
           AXIS: False
           BACKGROUND_IMAGE: background.png
@@ -312,7 +312,7 @@ STATS:
         Y: 1568
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 44
-        FONT_COLOR: 224, 226, 230
+        FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
       GRAPH:
@@ -323,9 +323,9 @@ STATS:
         HEIGHT: 22
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
       TEXT:
         SHOW: True
         SHOW_UNIT: True
@@ -333,7 +333,7 @@ STATS:
         Y: 1660
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 20
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
     TOTAL:
@@ -344,7 +344,7 @@ STATS:
         Y: 1660
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 20
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
@@ -360,7 +360,7 @@ STATS:
         Y: 90
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 24
-        FONT_COLOR: 70, 130, 160
+        FONT_COLOR: 30, 140, 122
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
     GpuPowerW:
@@ -371,7 +371,7 @@ STATS:
         Y: 652
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 24
-        FONT_COLOR: 70, 130, 160
+        FONT_COLOR: 30, 140, 122
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
@@ -384,7 +384,7 @@ STATS:
         Y: 758
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 22
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
     GpuMemTotalGB:
@@ -395,7 +395,7 @@ STATS:
         Y: 758
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 22
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
@@ -408,7 +408,7 @@ STATS:
         Y: 1050
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 32
-        FONT_COLOR: 95, 179, 214
+        FONT_COLOR: 46, 212, 176
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
     MemTotalGB:
@@ -419,7 +419,7 @@ STATS:
         Y: 1086
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 18
-        FONT_COLOR: 140, 144, 153
+        FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
 
@@ -432,20 +432,20 @@ STATS:
         Y: 1686
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 22
-        FONT_COLOR: 95, 179, 214
+        FONT_COLOR: 46, 212, 176
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
       LINE_GRAPH:
         SHOW: True
         X: 20
-        Y: 1702
+        Y: 1710
         WIDTH: 440
-        HEIGHT: 80
+        HEIGHT: 72
         MIN_VALUE: 0
         MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: True
-        LINE_COLOR: 95, 179, 214
+        LINE_COLOR: 46, 212, 176
         LINE_WIDTH: 2
         AXIS: False
         BACKGROUND_IMAGE: background.png
@@ -457,20 +457,20 @@ STATS:
         Y: 1794
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 22
-        FONT_COLOR: 70, 130, 160
+        FONT_COLOR: 30, 140, 122
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
       LINE_GRAPH:
         SHOW: True
         X: 20
-        Y: 1810
+        Y: 1818
         WIDTH: 440
-        HEIGHT: 80
+        HEIGHT: 72
         MIN_VALUE: 0
         MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: True
-        LINE_COLOR: 70, 130, 160
+        LINE_COLOR: 30, 140, 122
         LINE_WIDTH: 2
         AXIS: False
         BACKGROUND_IMAGE: background.png
@@ -483,9 +483,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore01:
       GRAPH:
         SHOW: True
@@ -495,9 +495,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore02:
       GRAPH:
         SHOW: True
@@ -507,9 +507,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore03:
       GRAPH:
         SHOW: True
@@ -519,9 +519,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore04:
       GRAPH:
         SHOW: True
@@ -531,9 +531,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore05:
       GRAPH:
         SHOW: True
@@ -543,9 +543,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore06:
       GRAPH:
         SHOW: True
@@ -555,9 +555,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore07:
       GRAPH:
         SHOW: True
@@ -567,9 +567,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore16:
       GRAPH:
         SHOW: True
@@ -579,9 +579,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore17:
       GRAPH:
         SHOW: True
@@ -591,9 +591,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore18:
       GRAPH:
         SHOW: True
@@ -603,9 +603,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore19:
       GRAPH:
         SHOW: True
@@ -615,9 +615,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore20:
       GRAPH:
         SHOW: True
@@ -627,9 +627,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore21:
       GRAPH:
         SHOW: True
@@ -639,9 +639,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore22:
       GRAPH:
         SHOW: True
@@ -651,9 +651,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore23:
       GRAPH:
         SHOW: True
@@ -663,9 +663,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore08:
       GRAPH:
         SHOW: True
@@ -675,9 +675,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore09:
       GRAPH:
         SHOW: True
@@ -687,9 +687,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore10:
       GRAPH:
         SHOW: True
@@ -699,9 +699,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore11:
       GRAPH:
         SHOW: True
@@ -711,9 +711,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore12:
       GRAPH:
         SHOW: True
@@ -723,9 +723,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore13:
       GRAPH:
         SHOW: True
@@ -735,9 +735,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore14:
       GRAPH:
         SHOW: True
@@ -747,9 +747,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore15:
       GRAPH:
         SHOW: True
@@ -759,9 +759,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore24:
       GRAPH:
         SHOW: True
@@ -771,9 +771,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore25:
       GRAPH:
         SHOW: True
@@ -783,9 +783,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore26:
       GRAPH:
         SHOW: True
@@ -795,9 +795,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore27:
       GRAPH:
         SHOW: True
@@ -807,9 +807,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore28:
       GRAPH:
         SHOW: True
@@ -819,9 +819,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore29:
       GRAPH:
         SHOW: True
@@ -831,9 +831,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore30:
       GRAPH:
         SHOW: True
@@ -843,9 +843,9 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27
     CpuCore31:
       GRAPH:
         SHOW: True
@@ -855,6 +855,6 @@ STATS:
         HEIGHT: 26
         MIN_VALUE: 0
         MAX_VALUE: 100
-        BAR_COLOR: 95, 179, 214
+        BAR_COLOR: 46, 212, 176
         BAR_OUTLINE: False
-        BACKGROUND_COLOR: 32, 35, 42
+        BACKGROUND_COLOR: 16, 28, 27

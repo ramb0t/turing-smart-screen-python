@@ -6,12 +6,12 @@ from pathlib import Path
 from textwrap import dedent
 
 # --- palette / fonts -------------------------------------------------------
-ACCENT     = "95, 179, 214"
-ACCENT_DIM = "70, 130, 160"
-TXT        = "224, 226, 230"
-TXT_DIM    = "140, 144, 153"
-BAR_BG     = "32, 35, 42"
-GRAPH_LINE = "95, 179, 214"
+ACCENT     = "46, 212, 176"
+ACCENT_DIM = "30, 140, 122"
+TXT        = "226, 234, 231"
+TXT_DIM    = "132, 150, 145"
+BAR_BG     = "16, 28, 27"
+GRAPH_LINE = ACCENT
 
 FONT_BOLD  = "jetbrains-mono/JetBrainsMono-Bold.ttf"
 FONT_EBOLD = "jetbrains-mono/JetBrainsMono-ExtraBold.ttf"
@@ -191,12 +191,12 @@ CUSTOM_BLOCK = f"""  CUSTOM:
       TEXT:
         {_ctext(460, 1686, FONT_BOLD, 22, ACCENT, anchor="rt")}
       LINE_GRAPH:
-        {_cline(20, 1702, 440, 80)}
+        {_cline(20, 1710, 440, 72)}
     DiskWriteMBs:
       TEXT:
         {_ctext(460, 1794, FONT_BOLD, 22, ACCENT_DIM, anchor="rt")}
       LINE_GRAPH:
-        {_cline(20, 1810, 440, 80, color=ACCENT_DIM)}"""
+        {_cline(20, 1818, 440, 72, color=ACCENT_DIM)}"""
 
 
 def percore_lines() -> str:
@@ -320,9 +320,9 @@ STATS:
         LINE_GRAPH:
           SHOW: True
           X: 20
-          Y: 1238
+          Y: 1246
           WIDTH: 440
-          HEIGHT: 120
+          HEIGHT: 112
           MIN_VALUE: 0
           MAX_VALUE: 1000000
           HISTORY_SIZE: 120
@@ -337,9 +337,9 @@ STATS:
         LINE_GRAPH:
           SHOW: True
           X: 20
-          Y: 1382
+          Y: 1390
           WIDTH: 440
-          HEIGHT: 120
+          HEIGHT: 112
           MIN_VALUE: 0
           MAX_VALUE: 1000000
           HISTORY_SIZE: 120

@@ -32,10 +32,14 @@ within 30 s.
 `config.yaml` selects the theme (`MinimalDark88`), brightness and network interfaces. The theme's
 `theme.yaml` and `background.png` are generated: edit the constants in
 `res/themes/MinimalDark88/_gen_theme.py` and `make_background.py`, run both with `venv/bin/python`,
-then restart the service.
+then restart the service. The accent colours are set in both files.
 
-To preview without the display, set `REVISION: SIMU` in `config.yaml`, run `venv/bin/python main.py`
-and open <http://localhost:5678>. Set it back to `TUR_USB` before the service next restarts.
+To see a change before restarting, render it with live readings to a PNG. This leaves the service
+and the display alone:
+
+```bash
+venv/bin/python tests/turing_usb/fake_display_run.py . run 15 /tmp/preview.png
+```
 
 ## Outside the repo
 
