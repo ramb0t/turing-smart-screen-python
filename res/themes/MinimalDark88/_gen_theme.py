@@ -45,23 +45,6 @@ PC_Y = {
 }
 
 
-def percore_block() -> str:
-    lines = ["  CUSTOM:", "    INTERVAL: 1"]
-    # CCD0 T0: logical 0-7 → col 0-7
-    for col, core in enumerate(range(0, 8)):
-        _core_bar(lines, core, PC_X0 + col * PC_DX, PC_Y["ccd0_t0"])
-    # CCD0 T1: logical 16-23 → col 0-7
-    for col, core in enumerate(range(16, 24)):
-        _core_bar(lines, core, PC_X0 + col * PC_DX, PC_Y["ccd0_t1"])
-    # CCD1 T0: logical 8-15 → col 0-7
-    for col, core in enumerate(range(8, 16)):
-        _core_bar(lines, core, PC_X0 + col * PC_DX, PC_Y["ccd1_t0"])
-    # CCD1 T1: logical 24-31 → col 0-7
-    for col, core in enumerate(range(24, 32)):
-        _core_bar(lines, core, PC_X0 + col * PC_DX, PC_Y["ccd1_t1"])
-    return "\n".join(lines)
-
-
 def _core_bar(lines, core, x, y):
     lines += [
         f"    CpuCore{core:02d}:",
@@ -79,7 +62,6 @@ def _core_bar(lines, core, x, y):
     ]
 
 
-# --- custom sensor stanzas (MemUsedGB, MemTotalGB, DiskReadMBs, etc.) ------
 # --- helpers for built-in sensors ------------------------------------------
 def text(*, x, y, font, size, color, anchor="lt", show_unit=True, indent=8):
     pad = " " * indent

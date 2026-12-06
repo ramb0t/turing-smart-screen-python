@@ -18,6 +18,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import errno
+import logging
 import os
 import platform
 import queue
@@ -25,6 +27,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 import time
 from io import BytesIO
 from pathlib import Path
@@ -61,6 +64,15 @@ CMD_STOP_STREAM = 123
 
 # Default max payload for frame uploads (device/transport limit)
 MAX_IMAGE_PAYLOAD_DEFAULT = MAX_CHUNK_BYTES
+
+# Failed transfers in a row before the display is considered lost (ENODEV is fatal at once)
+MAX_CONSECUTIVE_USB_ERRORS = 10
+
+# Frame coalescing: a changed frame is sent FRAME_SETTLE_S after its first change, so the rest
+# of a burst of element updates lands in the same frame, and never more often than once per
+# FRAME_MIN_INTERVAL_S.
+FRAME_SETTLE_S = 0.05
+FRAME_MIN_INTERVAL_S = 0.1
 
 
 def _resp_ok(resp: Optional[bytes]) -> bool:
@@ -484,7 +496,11 @@ On Windows, manually copy 'external/libusb-1.0/libusb-1.0.dll' to C:\\Windows\\S
         if dev is not None:
             break
     if dev is None:
-        raise ValueError(f'USB device not found')
+        # Exit non-zero rather than raise: main.py reports any exception raised while the display
+        # is created as a missing Python package, and a service manager needs a failure status.
+        logger.error("No Turing USB display found (vendor ID %04x): is it plugged in?" % VENDOR_ID)
+        logging.shutdown()
+        sys.exit(1)
 
     try:
         dev.set_configuration()
@@ -516,30 +532,57 @@ def read_flush(ep_in, max_attempts=5):
                 break
 
 
+# One command/response exchange at a time: several threads talk to the display
+_usb_lock = threading.Lock()
+_usb_error_streak = 0
+
+
+def _usb_failure(what: str, error: Exception) -> None:
+    """Count a failed exchange, and exit the process once the display is lost.
+
+    A handle to a device that dropped off the bus stays dead even after the display comes back:
+    it has to be found and opened again. Exiting with a failure status hands that to the service
+    manager (systemd Restart=always). os._exit() because this runs on worker threads, and a
+    clean stop would first try to write to the dead display.
+    """
+    global _usb_error_streak
+    _usb_error_streak += 1
+    gone = getattr(error, "errno", None) == errno.ENODEV
+    if gone or _usb_error_streak >= MAX_CONSECUTIVE_USB_ERRORS:
+        logger.error("USB %s error: %s - display lost%s, exiting" % (
+            what, error, "" if gone else " (%d failed transfers in a row)" % _usb_error_streak))
+        logging.shutdown()
+        os._exit(1)
+    logger.warning("USB %s error: %s" % (what, error))
+
+
 def write_to_device(dev, data, timeout=2000):
-    cfg = dev.get_active_configuration()
-    intf = usb.util.find_descriptor(cfg, bInterfaceNumber=0)
-    if intf is None:
-        raise RuntimeError("USB interface 0 not found")
-    ep_out = usb.util.find_descriptor(intf, custom_match=lambda e: usb.util.endpoint_direction(
-        e.bEndpointAddress) == usb.util.ENDPOINT_OUT)
-    ep_in = usb.util.find_descriptor(intf, custom_match=lambda e: usb.util.endpoint_direction(
-        e.bEndpointAddress) == usb.util.ENDPOINT_IN)
-    assert ep_out is not None and ep_in is not None, "Could not find USB endpoints"
+    global _usb_error_streak
+    with _usb_lock:
+        try:
+            cfg = dev.get_active_configuration()
+            intf = usb.util.find_descriptor(cfg, bInterfaceNumber=0)
+            if intf is None:
+                raise RuntimeError("USB interface 0 not found")
+            ep_out = usb.util.find_descriptor(intf, custom_match=lambda e: usb.util.endpoint_direction(
+                e.bEndpointAddress) == usb.util.ENDPOINT_OUT)
+            ep_in = usb.util.find_descriptor(intf, custom_match=lambda e: usb.util.endpoint_direction(
+                e.bEndpointAddress) == usb.util.ENDPOINT_IN)
+            assert ep_out is not None and ep_in is not None, "Could not find USB endpoints"
+            ep_out.write(data, timeout)
+        except (usb.core.USBError, RuntimeError, AssertionError) as e:
+            _usb_failure("write", e)
+            return None
 
-    try:
-        ep_out.write(data, timeout)
-    except usb.core.USBError as e:
-        print("USB write error:", e)
-        return None
+        try:
+            response = ep_in.read(512, timeout)
+            read_flush(ep_in)
+        except usb.core.USBError as e:
+            _usb_failure("read", e)
+            return None
 
-    try:
-        response = ep_in.read(512, timeout)
-        read_flush(ep_in)
+        _usb_error_streak = 0
         return bytes(response)
-    except usb.core.USBError as e:
-        print("USB read error:", e)
-        return None
 
 
 def delay_sync(dev):
@@ -976,6 +1019,14 @@ class LcdCommTuringUSB(LcdComm):
         # Store the current screen state as an image that will be continuously updated and sent
         self.current_state = Image.new("RGBA", (self.get_width(), self.get_height()), (0, 0, 0, 0))
 
+        # This protocol has no region blit: any change means encoding and sending the whole frame,
+        # and each exchange with the display ends with a 100 ms flush read. So DisplayPILImage()
+        # only updates current_state, and one thread sends it when it has changed.
+        self._state_lock = threading.Lock()
+        self._frame_changed = threading.Event()
+        self._screen_off = False
+        threading.Thread(target=self._send_frames, daemon=True, name="TUR_USB_Frames").start()
+
     def InitializeComm(self):
         send_sync_command(self.dev)
 
@@ -989,12 +1040,19 @@ class LcdCommTuringUSB(LcdComm):
 
     def ScreenOff(self):
         # Turing USB models do not implement a "screen off" command (that we know of): use SetBrightness(0) instead
+        with self._state_lock:
+            self._screen_off = True  # Stop sending frames, or one would undo the clear
         self.Clear()
         self.SetBrightness(0)
 
     def ScreenOn(self):
         # Turing USB models do not implement a "screen off" command (that we know of): using SetBrightness() instead
         self.SetBrightness()
+        with self._state_lock:
+            was_off, self._screen_off = self._screen_off, False
+        if was_off:
+            # ScreenOff() cleared the display: send the current frame again
+            self._frame_changed.set()
 
     def SetBrightness(self, level: int = 25):
         assert 0 <= level <= 100, 'Brightness level must be [0-100]'
@@ -1002,9 +1060,10 @@ class LcdCommTuringUSB(LcdComm):
         send_brightness_command(self.dev, converted)
 
     def SetOrientation(self, orientation: Orientation):
-        self.orientation = orientation
-        # Recreate new state with correct width/height now that screen orientation has changed
-        self.current_state = Image.new("RGBA", (self.get_width(), self.get_height()), (0, 0, 0, 0))
+        with self._state_lock:
+            self.orientation = orientation
+            # Recreate new state with correct width/height now that screen orientation has changed
+            self.current_state = Image.new("RGBA", (self.get_width(), self.get_height()), (0, 0, 0, 0))
 
     def DisplayPILImage(self, image: Image.Image, x: int = 0, y: int = 0, image_width: int = 0, image_height: int = 0):
         # If the image height/width isn't provided, use the native image size
@@ -1021,31 +1080,44 @@ class LcdCommTuringUSB(LcdComm):
         if image_width != image.size[0] or image_height != image.size[1]:
             image = image.crop((0, 0, image_width, image_height))
 
-        # No-change guard: this protocol has no region blit, so every element
-        # update re-encodes and resends the WHOLE framebuffer. Many elements
-        # (temps, fan, total-mem, idle graphs) are byte-identical cycle to
-        # cycle. Pasting an RGB image into the RGBA state only touches the RGB
-        # channels, so if the incoming image matches the region's RGB we can
-        # skip the paste/rotate/encode/send entirely. Sub-ms crop+compare vs a
-        # ~7 ms full-frame encode + USB transfer.
-        if image.mode == "RGB":
-            region = self.current_state.crop(
-                (x, y, x + image_width, y + image_height)).convert("RGB")
-            if image.tobytes() == region.tobytes():
-                return
+        with self._state_lock:
+            # Many elements (temps, fan, total-mem, idle graphs) are byte-identical cycle to
+            # cycle, and those must not cause a frame to be sent. Pasting an RGB image into the
+            # RGBA state only touches the RGB channels, so compare against the region's RGB.
+            if image.mode == "RGB":
+                region = self.current_state.crop(
+                    (x, y, x + image_width, y + image_height)).convert("RGB")
+                if image.tobytes() == region.tobytes():
+                    return
 
-        # Paste new image over existing screen state
-        self.current_state.paste(image, (x, y))
+            # Paste new image over existing screen state
+            self.current_state.paste(image, (x, y))
+            self._frame_changed.set()
 
-        # Rotate image before sending to screen: all images sent to the screen are in portrait mode
-        if self.orientation == Orientation.LANDSCAPE:
-            base_image = self.current_state.transpose(Image.Transpose.ROTATE_270)
-        elif self.orientation == Orientation.REVERSE_LANDSCAPE:
-            base_image = self.current_state.transpose(Image.Transpose.ROTATE_90)
-        elif self.orientation == Orientation.PORTRAIT:
-            base_image = self.current_state.transpose(Image.Transpose.ROTATE_180)
-        else:  # Orientation.REVERSE_PORTRAIT is initial screen orientation
-            base_image = self.current_state
+    def _send_frames(self):
+        last_send = 0.0
+        while True:
+            self._frame_changed.wait()
+            time.sleep(max(FRAME_SETTLE_S, last_send + FRAME_MIN_INTERVAL_S - time.monotonic()))
 
-        # Send image data (auto JPEG fallback when payload exceeds device limit)
-        send_pil_image_auto(self.dev, base_image, max_bytes=MAX_IMAGE_PAYLOAD_DEFAULT)
+            with self._state_lock:
+                self._frame_changed.clear()
+                if self._screen_off:
+                    continue
+                # Rotate image before sending to screen: all images sent to the screen are in portrait mode
+                if self.orientation == Orientation.LANDSCAPE:
+                    frame = self.current_state.transpose(Image.Transpose.ROTATE_270)
+                elif self.orientation == Orientation.REVERSE_LANDSCAPE:
+                    frame = self.current_state.transpose(Image.Transpose.ROTATE_90)
+                elif self.orientation == Orientation.PORTRAIT:
+                    frame = self.current_state.transpose(Image.Transpose.ROTATE_180)
+                else:  # Orientation.REVERSE_PORTRAIT is initial screen orientation
+                    frame = self.current_state.copy()
+
+            last_send = time.monotonic()
+            try:
+                # Send image data (auto JPEG fallback when payload exceeds device limit)
+                send_pil_image_auto(self.dev, frame, max_bytes=MAX_IMAGE_PAYLOAD_DEFAULT)
+            except Exception as e:
+                # If this thread died the display would freeze with the program still running
+                _usb_failure("frame send", e)

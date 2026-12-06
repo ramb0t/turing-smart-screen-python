@@ -1,0 +1,28 @@
+# systemd user unit for the Turing Smart Screen system monitor. See AUTOSTART.md.
+# Installed copy: ~/.config/systemd/user/turing-smart-screen.service
+
+[Unit]
+Description=Turing Smart Screen system monitor
+# Tie to the graphical session so the tray icon has a display to attach to.
+After=graphical-session.target
+PartOf=graphical-session.target
+# Never give up restarting, however long the display stays away.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Dev/Personal/turing-smart-screen-python
+ExecStart=%h/Dev/Personal/turing-smart-screen-python/venv/bin/python main.py
+# numpy otherwise starts one OpenBLAS thread per core (32 here) that nothing uses.
+Environment=OPENBLAS_NUM_THREADS=1
+# The USB driver print()s its protocol chatter: show it in the journal when it happens.
+Environment=PYTHONUNBUFFERED=1
+# main.py exits when the display is lost or absent. Retry after 5 s at first, backing off to
+# 30 s while it stays away.
+Restart=always
+RestartSec=5
+RestartSteps=4
+RestartMaxDelaySec=30
+
+[Install]
+WantedBy=graphical-session.target
