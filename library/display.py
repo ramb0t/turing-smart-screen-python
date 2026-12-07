@@ -20,14 +20,6 @@
 
 from library import config
 from library.lcd.lcd_comm import Orientation
-from library.lcd.lcd_comm_rev_a import LcdCommRevA
-from library.lcd.lcd_comm_rev_b import LcdCommRevB
-from library.lcd.lcd_comm_rev_c import LcdCommRevC
-from library.lcd.lcd_comm_turing_usb import LcdCommTuringUSB
-from library.lcd.lcd_comm_rev_d import LcdCommRevD
-from library.lcd.lcd_comm_weact_a import LcdCommWeActA
-from library.lcd.lcd_comm_weact_b import LcdCommWeActB
-from library.lcd.lcd_simulated import LcdSimulated
 from library.log import logger
 
 
@@ -88,32 +80,41 @@ class Display:
     def __init__(self):
         self.lcd = None
         width, height = _get_theme_size()
-        if config.CONFIG_DATA["display"]["REVISION"] == "A":
+        revision = config.CONFIG_DATA["display"]["REVISION"]
+        if revision == "A":
+            from library.lcd.lcd_comm_rev_a import LcdCommRevA
             self.lcd = LcdCommRevA(com_port=config.CONFIG_DATA['config']['COM_PORT'],
                                    update_queue=config.update_queue)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "B":
+        elif revision == "B":
+            from library.lcd.lcd_comm_rev_b import LcdCommRevB
             self.lcd = LcdCommRevB(com_port=config.CONFIG_DATA['config']['COM_PORT'],
                                    update_queue=config.update_queue)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "C":
+        elif revision == "C":
+            from library.lcd.lcd_comm_rev_c import LcdCommRevC
             # Because of issue with Turing rev. C size auto-detection, manually configure screen width/height from theme
             self.lcd = LcdCommRevC(com_port=config.CONFIG_DATA['config']['COM_PORT'],
                                    update_queue=config.update_queue, display_width=width, display_height=height)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "D":
+        elif revision == "D":
+            from library.lcd.lcd_comm_rev_d import LcdCommRevD
             self.lcd = LcdCommRevD(com_port=config.CONFIG_DATA['config']['COM_PORT'],
                                    update_queue=config.update_queue)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "TUR_USB":
+        elif revision == "TUR_USB":
+            from library.lcd.lcd_comm_turing_usb import LcdCommTuringUSB
             self.lcd = LcdCommTuringUSB()
-        elif config.CONFIG_DATA["display"]["REVISION"] == "WEACT_A":
+        elif revision == "WEACT_A":
+            from library.lcd.lcd_comm_weact_a import LcdCommWeActA
             self.lcd = LcdCommWeActA(com_port=config.CONFIG_DATA['config']['COM_PORT'],
-                                   update_queue=config.update_queue)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "WEACT_B":
+                                     update_queue=config.update_queue)
+        elif revision == "WEACT_B":
+            from library.lcd.lcd_comm_weact_b import LcdCommWeActB
             self.lcd = LcdCommWeActB(com_port=config.CONFIG_DATA['config']['COM_PORT'],
-                                   update_queue=config.update_queue)
-        elif config.CONFIG_DATA["display"]["REVISION"] == "SIMU":
+                                     update_queue=config.update_queue)
+        elif revision == "SIMU":
+            from library.lcd.lcd_simulated import LcdSimulated
             # Simulated display: always set width/height from theme
             self.lcd = LcdSimulated(display_width=width, display_height=height)
         else:
-            logger.error("Unknown display revision '", config.CONFIG_DATA["display"]["REVISION"], "'")
+            logger.error("Unknown display revision '%s'", revision)
 
     def initialize_display(self):
         # Reset screen in case it was in an unstable state (screen is also cleared)

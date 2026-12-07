@@ -91,6 +91,10 @@ class LcdComm(ABC):
             Tuple[int, int, int, int]  # value=(left, top, right, bottom) actually drawn
         ] = {}
 
+        # Serialize font/text measurement & drawing across scheduler threads (FreeType faces aren't thread-safe)
+        self._draw_lock = threading.Lock()
+        self._measure_draw = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+
     def get_width(self) -> int:
         if self.orientation == Orientation.PORTRAIT or self.orientation == Orientation.REVERSE_PORTRAIT:
             return self.display_width
@@ -290,67 +294,62 @@ class LcdComm(ABC):
         if width > 0 and height == 0:
             height = font_size
 
-        if background_image is None:
-            # A text bitmap is created with max width/height by default : text with solid background
-            text_image = Image.new(
-                'RGB',
-                (self.get_width(), self.get_height()),
-                background_color
-            )
-        else:
-            # The text bitmap is created from provided background image : text with transparent background
-            text_image = self.open_image(background_image)
+        # Measure and render on only the cropped target region instead of copying the full background image.
+        with self._draw_lock:
+            ttfont = self.open_font(font, font_size)
 
-        # Get text bounding box
-        ttfont = self.open_font(font, font_size)
-        d = ImageDraw.Draw(text_image)
+            if width == 0 or height == 0:
+                left, top, right, bottom = self._measure_draw.textbbox(
+                    (x, y), text, font=ttfont, align=align, anchor=anchor)
 
-        if width == 0 or height == 0:
-            left, top, right, bottom = d.textbbox((x, y), text, font=ttfont, align=align, anchor=anchor)
+                # textbbox may return float values, which is not good for the bitmap operations below.
+                # Let's extend the bounding box to the next whole pixel in all directions
+                left, top = math.floor(left), math.floor(top)
+                right, bottom = math.ceil(right), math.ceil(bottom)
 
-            # textbbox may return float values, which is not good for the bitmap operations below.
-            # Let's extend the bounding box to the next whole pixel in all directions
-            left, top = math.floor(left), math.floor(top)
-            right, bottom = math.ceil(right), math.ceil(bottom)
-
-            # Union with the area drawn last time at this same origin, so a new value that is narrower/shorter
-            # than the previous one still gets its old pixels repainted with the background (prevents ghosting
-            # of stale glyph fragments, independent of font metrics).
-            bbox_key = (x, y)
-            prev_bbox = self.text_bbox_cache.get(bbox_key)
-            self.text_bbox_cache[bbox_key] = (left, top, right, bottom)
-            if prev_bbox is not None:
-                prev_left, prev_top, prev_right, prev_bottom = prev_bbox
-                left, top = min(left, prev_left), min(top, prev_top)
-                right, bottom = max(right, prev_right), max(bottom, prev_bottom)
-        else:
-            left, top, right, bottom = x, y, x + width, y + height
-
-            if anchor.startswith("m"):
-                x = int((right + left) / 2)
-            elif anchor.startswith("r"):
-                x = right
+                # Union with the area drawn last time at this same origin, so a new value that is narrower/shorter
+                # than the previous one still gets its old pixels repainted with the background (prevents ghosting
+                # of stale glyph fragments, independent of font metrics).
+                bbox_key = (x, y)
+                prev_bbox = self.text_bbox_cache.get(bbox_key)
+                self.text_bbox_cache[bbox_key] = (left, top, right, bottom)
+                if prev_bbox is not None:
+                    prev_left, prev_top, prev_right, prev_bottom = prev_bbox
+                    left, top = min(left, prev_left), min(top, prev_top)
+                    right, bottom = max(right, prev_right), max(bottom, prev_bottom)
             else:
-                x = left
+                left, top, right, bottom = x, y, x + width, y + height
 
-            if anchor.endswith("m"):
-                y = int((bottom + top) / 2)
-            elif anchor.endswith("b"):
-                y = bottom
+                if anchor.startswith("m"):
+                    x = int((right + left) / 2)
+                elif anchor.startswith("r"):
+                    x = right
+                else:
+                    x = left
+
+                if anchor.endswith("m"):
+                    y = int((bottom + top) / 2)
+                elif anchor.endswith("b"):
+                    y = bottom
+                else:
+                    y = top
+
+            # Restrict the dimensions if they overflow the display size
+            left = max(left, 0)
+            top = max(top, 0)
+            right = min(right, self.get_width())
+            bottom = min(bottom, self.get_height())
+
+            if right <= left or bottom <= top:
+                return
+
+            if background_image is None:
+                text_image = Image.new('RGB', (right - left, bottom - top), background_color)
             else:
-                y = top
+                text_image = self.open_image_readonly(background_image).crop(box=(left, top, right, bottom))
 
-        # Draw text onto the background image with specified color & font
-        d.text((x, y), text, font=ttfont, fill=font_color, align=align, anchor=anchor)
-
-        # Restrict the dimensions if they overflow the display size
-        left = max(left, 0)
-        top = max(top, 0)
-        right = min(right, self.get_width())
-        bottom = min(bottom, self.get_height())
-
-        # Crop text bitmap to keep only the text
-        text_image = text_image.crop(box=(left, top, right, bottom))
+            d = ImageDraw.Draw(text_image)
+            d.text((x - left, y - top), text, font=ttfont, fill=font_color, align=align, anchor=anchor)
 
         self.DisplayPILImage(text_image, left, top)
 
@@ -384,11 +383,8 @@ class LcdComm(ABC):
             # A bitmap is created with solid background
             bar_image = Image.new('RGB', (width, height), background_color)
         else:
-            # A bitmap is created from provided background image
-            bar_image = self.open_image(background_image)
-
-            # Crop bitmap to keep only the progress bar background
-            bar_image = bar_image.crop(box=(x, y, x + width, y + height))
+            # Crop directly from cached background without copying the full image
+            bar_image = self.open_image_readonly(background_image).crop(box=(x, y, x + width, y + height))
 
         # Draw progress bar. Fill has to be computed from the offset
         # into [min_value, max_value], not the raw value; otherwise a
@@ -459,11 +455,8 @@ class LcdComm(ABC):
             # A bitmap is created with solid background
             graph_image = Image.new('RGB', (width, height), background_color)
         else:
-            # A bitmap is created from provided background image
-            graph_image = self.open_image(background_image)
-
-            # Crop bitmap to keep only the plot graph background
-            graph_image = graph_image.crop(box=(x, y, x + width, y + height))
+            # Crop directly from cached background without copying the full image
+            graph_image = self.open_image_readonly(background_image).crop(box=(x, y, x + width, y + height))
 
         # if autoscale is enabled, define new min/max value to "zoom" the graph
         if autoscale:
@@ -609,11 +602,8 @@ class LcdComm(ABC):
             # A bitmap is created with solid background
             bar_image = Image.new('RGB', (diameter, diameter), background_color)
         else:
-            # A bitmap is created from provided background image
-            bar_image = self.open_image(background_image)
-
-            # Crop bitmap to keep only the progress bar background
-            bar_image = bar_image.crop(box=bbox)
+            # Crop directly from cached background without copying the full image
+            bar_image = self.open_image_readonly(background_image).crop(box=bbox)
 
         # Draw progress bar
         pct = (value - min_value) / (max_value - min_value)
@@ -744,11 +734,20 @@ class LcdComm(ABC):
        # self.DisplayPILImage(bar_image, xc - radius, yc - radius)
 
     # Load image from the filesystem, or get from the cache if it has already been loaded previously
+    def open_image_readonly(self, bitmap_path: str) -> Image.Image:
+        img = self.image_cache.get(bitmap_path)
+        if img is None:
+            with self._draw_lock:
+                img = self.image_cache.get(bitmap_path)
+                if img is None:
+                    logger.debug("Bitmap " + bitmap_path + " is now loaded in the cache")
+                    img = Image.open(bitmap_path)
+                    img.load()
+                    self.image_cache[bitmap_path] = img
+        return img
+
     def open_image(self, bitmap_path: str) -> Image.Image:
-        if bitmap_path not in self.image_cache:
-            logger.debug("Bitmap " + bitmap_path + " is now loaded in the cache")
-            self.image_cache[bitmap_path] = Image.open(bitmap_path)
-        return copy.copy(self.image_cache[bitmap_path])
+        return copy.copy(self.open_image_readonly(bitmap_path))
 
     def open_font(self, name: str, size: int) -> ImageFont.FreeTypeFont:
         if (name, size) not in self.font_cache:

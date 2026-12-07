@@ -17,9 +17,9 @@ ExecStart=%h/Dev/Personal/turing-smart-screen-python/venv/bin/python main.py
 Environment=OPENBLAS_NUM_THREADS=1
 # The USB driver print()s its protocol chatter: show it in the journal when it happens.
 Environment=PYTHONUNBUFFERED=1
-# main.py exits when the display is lost or absent. Retry after 5 s at first, backing off to
-# 30 s while it stays away.
-Restart=always
+# main.py exits with status 1 when the display is lost or absent (and 0 on clean Exit from tray).
+# Retry on failure after 5 s at first, backing off to 30 s while the display stays away.
+Restart=on-failure
 RestartSec=5
 RestartSteps=4
 RestartMaxDelaySec=30

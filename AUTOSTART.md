@@ -16,7 +16,7 @@ journalctl --user -u turing-smart-screen -f        # live log
 
 To use `configure.py`, run it from a terminal, choose Save, then restart the service. Its "Save and
 run" button starts a second `main.py` that fights the service for the display. The tray icon's Exit
-and Configure entries don't help either: both make `main.py` exit, and systemd starts it again.
+entry stops the monitor cleanly until the next login (because the service uses `Restart=on-failure`).
 
 ## Recovery
 
@@ -51,10 +51,10 @@ systemctl --user daemon-reload && systemctl --user restart turing-smart-screen
 ```
 
 USB access comes from `/etc/udev/rules.d/99-turing-smart-screen.rules`, which gives the `dialout`
-group (which `ben` is in) read/write on the display:
+group (which `ben` is in) read/write on the 8.8" display:
 
 ```
-SUBSYSTEM=="usb", ATTR{idVendor}=="1cbe", MODE="0660", GROUP="dialout"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1cbe", ATTR{idProduct}=="0088", MODE="0660", GROUP="dialout"
 ```
 
 The venv needs one package beyond `requirements.txt`: `nvidia-ml-py`, for the GPU power and memory

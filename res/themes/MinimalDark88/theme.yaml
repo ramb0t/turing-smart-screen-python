@@ -31,30 +31,22 @@ STATS:
         FONT_COLOR: 226, 234, 231
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
+        FORMAT: "HH:mm:ss"
     DAY:
       TEXT:
         SHOW: True
         SHOW_UNIT: True
         X: 460
-        Y: 10
+        Y: 28
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 22
         FONT_COLOR: 132, 150, 145
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
-    DATE:
-      TEXT:
-        SHOW: True
-        SHOW_UNIT: True
-        X: 460
-        Y: 42
-        FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
-        FONT_SIZE: 18
-        FONT_COLOR: 132, 150, 145
-        BACKGROUND_IMAGE: background.png
-        ANCHOR: rt
+        FORMAT: "EEE, d MMM"
 
   # ── CPU  (card 82..640, HDR_H=36, divider at 118) ────────────────────────
+  # CpuPowerW and CpuFanRPM shown via CUSTOM below.
   CPU:
     PERCENTAGE:
       INTERVAL: 1
@@ -117,21 +109,9 @@ STATS:
         FONT_COLOR: 46, 212, 176
         BACKGROUND_IMAGE: background.png
         ANCHOR: lt
-    FAN_SPEED:
-      INTERVAL: 3
-      TEXT:
-        SHOW: True
-        SHOW_UNIT: True
-        X: 460
-        Y: 207
-        FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
-        FONT_SIZE: 20
-        FONT_COLOR: 132, 150, 145
-        BACKGROUND_IMAGE: background.png
-        ANCHOR: rt
 
   # ── GPU  (card 644..1000, HDR_H=36, divider at 680) ──────────────────────
-  # GpuPowerW in header, GpuMemUsedGB/TotalGB via CUSTOM (built-ins hidden)
+  # GpuPowerW in header, GpuMemUsedGB/TotalGB via CUSTOM (built-ins hidden by default.yaml)
   GPU:
     INTERVAL: 1
     PERCENTAGE:
@@ -193,10 +173,6 @@ STATS:
         BAR_COLOR: 30, 140, 122
         BAR_OUTLINE: False
         BACKGROUND_COLOR: 16, 28, 27
-    MEMORY_USED:
-      SHOW: False
-    MEMORY_TOTAL:
-      SHOW: False
 
   # ── MEMORY  (card 1004..1174, HDR_H=36, divider at 1040) ─────────────────
   # MemUsedGB / MemTotalGB shown via CUSTOM sensors; built-in USED/TOTAL hidden.
@@ -246,6 +222,7 @@ STATS:
         SHOW: False
 
   # ── NET  (card 1178..1520, HDR_H=36, divider at 1214) ────────────────────
+  # MAX_VALUE=312500000 (2.5 Gbps in B/s) so AUTOSCALE doesn't clip at 1 MB/s
   NET:
     INTERVAL: 2
     ETH:
@@ -267,7 +244,7 @@ STATS:
           WIDTH: 440
           HEIGHT: 112
           MIN_VALUE: 0
-          MAX_VALUE: 1000000
+          MAX_VALUE: 312500000
           HISTORY_SIZE: 120
           AUTOSCALE: True
           LINE_COLOR: 46, 212, 176
@@ -282,7 +259,7 @@ STATS:
           Y: 1366
           FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
           FONT_SIZE: 22
-          FONT_COLOR: 46, 212, 176
+          FONT_COLOR: 30, 140, 122
           BACKGROUND_IMAGE: background.png
           ANCHOR: rt
         LINE_GRAPH:
@@ -292,7 +269,7 @@ STATS:
           WIDTH: 440
           HEIGHT: 112
           MIN_VALUE: 0
-          MAX_VALUE: 1000000
+          MAX_VALUE: 312500000
           HISTORY_SIZE: 120
           AUTOSCALE: True
           LINE_COLOR: 30, 140, 122
@@ -330,7 +307,7 @@ STATS:
         SHOW: True
         SHOW_UNIT: True
         X: 20
-        Y: 1660
+        Y: 1652
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 20
         FONT_COLOR: 132, 150, 145
@@ -341,7 +318,7 @@ STATS:
         SHOW: True
         SHOW_UNIT: True
         X: 460
-        Y: 1660
+        Y: 1652
         FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
         FONT_SIZE: 20
         FONT_COLOR: 132, 150, 145
@@ -375,6 +352,19 @@ STATS:
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
+    # CPU fan in actual RPM (replaces built-in guessed-max %)
+    CpuFanRPM:
+      TEXT:
+        SHOW: True
+        SHOW_UNIT: False
+        X: 460
+        Y: 207
+        FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
+        FONT_SIZE: 20
+        FONT_COLOR: 132, 150, 145
+        BACKGROUND_IMAGE: background.png
+        ANCHOR: rt
+
     # GPU memory in GB (replaces built-in MB readout)
     GpuMemUsedGB:
       TEXT:
@@ -399,7 +389,7 @@ STATS:
         BACKGROUND_IMAGE: background.png
         ANCHOR: rt
 
-    # Memory GB (framework hardcodes MB; these show GB at 1 d.p.)
+    # Memory GB (framework hardcodes MB; these show GiB at 1 d.p.)
     MemUsedGB:
       TEXT:
         SHOW: True
@@ -424,12 +414,13 @@ STATS:
         ANCHOR: lt
 
     # Disk I/O speeds with history line graphs (DISK card 1524..1918)
+    # MAX_VALUE=7000 (MB/s) so AUTOSCALE doesn't clip NVMe bursts
     DiskReadMBs:
       TEXT:
         SHOW: True
         SHOW_UNIT: False
         X: 460
-        Y: 1686
+        Y: 1688
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 22
         FONT_COLOR: 46, 212, 176
@@ -438,11 +429,11 @@ STATS:
       LINE_GRAPH:
         SHOW: True
         X: 20
-        Y: 1710
+        Y: 1712
         WIDTH: 440
         HEIGHT: 72
         MIN_VALUE: 0
-        MAX_VALUE: 100
+        MAX_VALUE: 7000
         HISTORY_SIZE: 120
         AUTOSCALE: True
         LINE_COLOR: 46, 212, 176
@@ -454,7 +445,7 @@ STATS:
         SHOW: True
         SHOW_UNIT: False
         X: 460
-        Y: 1794
+        Y: 1798
         FONT: jetbrains-mono/JetBrainsMono-Bold.ttf
         FONT_SIZE: 22
         FONT_COLOR: 30, 140, 122
@@ -463,11 +454,11 @@ STATS:
       LINE_GRAPH:
         SHOW: True
         X: 20
-        Y: 1818
+        Y: 1822
         WIDTH: 440
         HEIGHT: 72
         MIN_VALUE: 0
-        MAX_VALUE: 100
+        MAX_VALUE: 7000
         HISTORY_SIZE: 120
         AUTOSCALE: True
         LINE_COLOR: 30, 140, 122

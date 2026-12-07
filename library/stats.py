@@ -32,10 +32,7 @@ import sys
 from typing import List
 
 import babel.dates
-import requests
-from ping3 import ping
 from psutil._common import bytes2human
-from uptime import uptime
 
 import library.config as config
 from library.display import display
@@ -385,12 +382,15 @@ class Gpu:
 
     @classmethod
     def stats(cls):
-        load, memory_percentage, memory_used_mb, total_memory_mb, temperature = sensors.Gpu.stats()
-        fps = sensors.Gpu.fps()
-        fan_percent = sensors.Gpu.fan_percent()
-        freq_ghz = sensors.Gpu.frequency() / 1000
-
         theme_gpu_data = config.THEME_DATA['STATS']['GPU']
+
+        load, memory_percentage, memory_used_mb, total_memory_mb, temperature = sensors.Gpu.stats()
+        fps = sensors.Gpu.fps() if any(
+            theme_gpu_data['FPS'][k]['SHOW'] for k in ('TEXT', 'RADIAL', 'GRAPH', 'LINE_GRAPH')) else -1
+        fan_percent = sensors.Gpu.fan_percent() if any(
+            theme_gpu_data['FAN_SPEED'][k]['SHOW'] for k in ('TEXT', 'RADIAL', 'GRAPH', 'LINE_GRAPH')) else math.nan
+        freq_ghz = sensors.Gpu.frequency() / 1000 if any(
+            theme_gpu_data['FREQUENCY'][k]['SHOW'] for k in ('TEXT', 'RADIAL', 'GRAPH', 'LINE_GRAPH')) else math.nan
 
         save_last_value(load, cls.last_values_gpu_percentage,
                         theme_gpu_data['PERCENTAGE']['LINE_GRAPH'].get("HISTORY_SIZE", DEFAULT_HISTORY_SIZE))
@@ -781,6 +781,7 @@ class SystemUptime:
             # For static or stubbed sensors, use predefined uptime
             uptimesec = 4294036
         else:
+            from uptime import uptime
             uptimesec = int(uptime())
 
         uptimeformatted = str(datetime.timedelta(seconds=uptimesec))
@@ -803,47 +804,59 @@ class SystemUptime:
 class Custom:
     @staticmethod
     def stats():
-        for custom_stat in config.THEME_DATA['STATS']['CUSTOM']:
-            if custom_stat != "INTERVAL":
+        for custom_stat, stat_cfg in config.THEME_DATA['STATS']['CUSTOM'].items():
+            if custom_stat == "INTERVAL":
+                continue
 
-                # Load the custom sensor class from sensors_custom.py based on the class name
-                try:
-                    custom_stat_class = getattr(sensors_custom, str(custom_stat))()
+            text_data = stat_cfg.get("TEXT", None)
+            graph_data = stat_cfg.get("GRAPH", None)
+            radial_data = stat_cfg.get("RADIAL", None)
+            line_graph_data = stat_cfg.get("LINE_GRAPH", None)
+
+            show_text = bool(text_data and text_data.get("SHOW", False))
+            show_graph = bool(graph_data and graph_data.get("SHOW", False))
+            show_radial = bool(radial_data and radial_data.get("SHOW", False))
+            show_line = bool(line_graph_data and line_graph_data.get("SHOW", False))
+
+            if not (show_text or show_graph or show_radial or show_line):
+                continue
+
+            # Load the custom sensor class from sensors_custom.py based on the class name
+            try:
+                custom_stat_class = getattr(sensors_custom, str(custom_stat))()
+                numeric_value = custom_stat_class.as_numeric() if (show_graph or show_radial or show_line) else None
+                string_value = custom_stat_class.as_string() if (show_text or show_radial) else None
+                last_values = custom_stat_class.last_values() if show_line else None
+            except Exception as e:
+                logger.error(
+                    "Error loading custom sensor class " + str(custom_stat) + " from sensors_custom.py : " + str(e))
+                return
+
+            if (show_text or show_radial) and string_value is None:
+                if numeric_value is None:
                     numeric_value = custom_stat_class.as_numeric()
-                    string_value = custom_stat_class.as_string()
-                    last_values = custom_stat_class.last_values()
-                except Exception as e:
-                    logger.error(
-                        "Error loading custom sensor class " + str(custom_stat) + " from sensors_custom.py : " + str(e))
-                    return
+                string_value = str(numeric_value)
 
-                if string_value is None:
-                    string_value = str(numeric_value)
+            # Display text
+            if show_text and string_value is not None:
+                display_themed_value(theme_data=text_data, value=string_value)
 
-                # Display text
-                theme_data = config.THEME_DATA['STATS']['CUSTOM'][custom_stat].get("TEXT", None)
-                if theme_data is not None and string_value is not None:
-                    display_themed_value(theme_data=theme_data, value=string_value)
+            # Display graph from numeric value
+            if show_graph and numeric_value is not None and not math.isnan(numeric_value):
+                display_themed_progress_bar(theme_data=graph_data, value=numeric_value)
 
-                # Display graph from numeric value
-                theme_data = config.THEME_DATA['STATS']['CUSTOM'][custom_stat].get("GRAPH", None)
-                if theme_data is not None and numeric_value is not None and not math.isnan(numeric_value):
-                    display_themed_progress_bar(theme_data=theme_data, value=numeric_value)
+            # Display radial from numeric and text value
+            if show_radial and numeric_value is not None and not math.isnan(
+                    numeric_value) and string_value is not None:
+                display_themed_radial_bar(
+                    theme_data=radial_data,
+                    value=numeric_value,
+                    custom_text=string_value
+                )
 
-                # Display radial from numeric and text value
-                theme_data = config.THEME_DATA['STATS']['CUSTOM'][custom_stat].get("RADIAL", None)
-                if theme_data is not None and numeric_value is not None and not math.isnan(
-                        numeric_value) and string_value is not None:
-                    display_themed_radial_bar(
-                        theme_data=theme_data,
-                        value=numeric_value,
-                        custom_text=string_value
-                    )
-
-                # Display plot graph from histo values
-                theme_data = config.THEME_DATA['STATS']['CUSTOM'][custom_stat].get("LINE_GRAPH", None)
-                if theme_data is not None and last_values is not None:
-                    display_themed_line_graph(theme_data=theme_data, values=last_values)
+            # Display plot graph from histo values
+            if show_line and last_values is not None:
+                display_themed_line_graph(theme_data=line_graph_data, values=last_values)
 
 
 class Weather:
@@ -882,6 +895,7 @@ class Weather:
                 lang = config.CONFIG_DATA['config'].get('WEATHER_LANGUAGE', "en")
                 deg = WEATHER_UNITS.get(units, '°?')
                 if api_key:
+                    import requests
                     url = f'https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={lon}&exclude=minutely,hourly,daily,alerts&appid={api_key}&units={units}&lang={lang}'
                     try:
                         response = requests.get(url)
@@ -932,6 +946,7 @@ class Ping:
             # For stub sensors, use random ping delay
             delay = random.randint(5, 120)
         else:
+            from ping3 import ping
             delay = ping(dest_addr=PING_DEST, unit="ms")
 
         save_last_value(delay, cls.last_values_ping,

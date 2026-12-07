@@ -46,8 +46,8 @@ for (yt, yb, label, sub) in cards:
         if sub:
             d.text((PAD_X + 80, yt + 11), sub, font=F_SUB, fill=SUBTLE)
 
-# Accent strip on HEADER card
-d.rectangle([(MARGIN, 2), (MARGIN + 4, 78)], fill=ACCENT)
+# Accent strip on HEADER card (kept inside the radius=16 rounded left corners)
+d.rectangle([(MARGIN + 1, 16), (MARGIN + 5, 64)], fill=ACCENT)
 
 # ── CPU section labels ──────────────────────────────────────────────────────
 d.text((PAD_X, 280), "CCD0", font=F_LABEL, fill=ACCENT)
@@ -65,8 +65,8 @@ d.text((PAD_X, 1222), "ETH  ↓", font=F_SUB, fill=SUBTLE)
 d.text((PAD_X, 1366), "ETH  ↑", font=F_SUB, fill=SUBTLE)
 
 # ── DISK R/W labels ─────────────────────────────────────────────────────────
-d.text((PAD_X, 1685), "READ  MB/s",  font=F_SUB, fill=SUBTLE)
-d.text((PAD_X, 1793), "WRITE MB/s", font=F_SUB, fill=SUBTLE)
+d.text((PAD_X, 1689), "READ  MB/s",  font=F_SUB, fill=SUBTLE)
+d.text((PAD_X, 1799), "WRITE MB/s", font=F_SUB, fill=SUBTLE)
 
 out = Path(__file__).with_name("background.png")
 img.save(out)

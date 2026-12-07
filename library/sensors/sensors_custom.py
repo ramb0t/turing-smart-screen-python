@@ -26,10 +26,11 @@ import glob
 import math
 import os
 import platform
+import re
 import threading
 import time
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Optional, Tuple
 
 import psutil
 
@@ -78,27 +79,31 @@ class ExampleCustomTextOnlyData(CustomDataSource):
 
 # ---------------------------------------------------------------------------
 # Per-core CPU load  (CpuCore00..CpuCore31)
-# Background thread polls every 0.25 s so readings are always fresh.
+# Background thread starts lazily on first read and polls at 1.0 s (matching
+# CUSTOM.INTERVAL) so samples aren't discarded and match 1 Hz display updates.
 # ---------------------------------------------------------------------------
 _PERCPU_LOCK = threading.Lock()
-_PERCPU_DATA: List[float] = []
+_PERCPU_DATA: Tuple[float, ...] = ()
+_PERCPU_STARTED = False
 
 
 def _percpu_worker() -> None:
     psutil.cpu_percent(percpu=True)  # prime counters; first call always returns 0
     while True:
-        vals = psutil.cpu_percent(interval=0.25, percpu=True)
+        vals = tuple(psutil.cpu_percent(interval=1.0, percpu=True))
         with _PERCPU_LOCK:
             global _PERCPU_DATA
             _PERCPU_DATA = vals
 
 
-threading.Thread(target=_percpu_worker, daemon=True, name="percpu-poller").start()
-
-
-def _percpu_values() -> List[float]:
-    with _PERCPU_LOCK:
-        return list(_PERCPU_DATA) if _PERCPU_DATA else [0.0] * 32
+def _percpu_values() -> Tuple[float, ...]:
+    global _PERCPU_STARTED
+    if not _PERCPU_STARTED:
+        with _PERCPU_LOCK:
+            if not _PERCPU_STARTED:
+                _PERCPU_STARTED = True
+                threading.Thread(target=_percpu_worker, daemon=True, name="percpu-poller").start()
+    return _PERCPU_DATA
 
 
 class _CpuCoreBase(CustomDataSource):
@@ -123,11 +128,17 @@ del _i, _cls
 
 # ---------------------------------------------------------------------------
 # Memory in GB  (MemUsedGB, MemTotalGB)
-# Framework stats.py hardcodes MB — these custom sensors provide GB at 1 d.p.
+# Framework stats.py hardcodes MB — these custom sensors provide GiB at 1 d.p.
+# MemUsedGB uses (total - available) so it matches MEMORY.VIRTUAL.PERCENT_TEXT.
+# MemTotalGB is cached once since physical RAM size does not change at runtime.
 # ---------------------------------------------------------------------------
+_MEM_TOTAL_GIB: Optional[float] = None
+
+
 class MemUsedGB(CustomDataSource):
     def as_numeric(self) -> float:
-        return psutil.virtual_memory().used / 1_073_741_824  # bytes → GiB
+        vm = psutil.virtual_memory()
+        return (vm.total - vm.available) / 1_073_741_824  # bytes → GiB
 
     def as_string(self) -> str:
         return f"{self.as_numeric():.1f} GB"
@@ -138,7 +149,10 @@ class MemUsedGB(CustomDataSource):
 
 class MemTotalGB(CustomDataSource):
     def as_numeric(self) -> float:
-        return psutil.virtual_memory().total / 1_073_741_824
+        global _MEM_TOTAL_GIB
+        if _MEM_TOTAL_GIB is None:
+            _MEM_TOTAL_GIB = psutil.virtual_memory().total / 1_073_741_824
+        return _MEM_TOTAL_GIB
 
     def as_string(self) -> str:
         return f"{self.as_numeric():.1f} GB"
@@ -149,12 +163,13 @@ class MemTotalGB(CustomDataSource):
 
 # ---------------------------------------------------------------------------
 # Disk I/O speeds  (DiskReadMBs, DiskWriteMBs)
-# Polled via psutil.disk_io_counters() with a shared TTL cache.
-# History lists for LINE_GRAPH support are managed at module level.
-# as_string() calls _raw() (no history side-effect) to avoid double-append
-# when the framework calls both as_numeric() and as_string() per cycle.
+# Sums physical whole disks only (excludes dm-*, zram*, loop*, and partitions
+# so LUKS/LVM/zram do not double-count I/O). Uses a 0.4 s TTL cache so read
+# and write share one snapshot within a 1 s tick without reusing stale cycles.
 # ---------------------------------------------------------------------------
 _HIST_SZ = 120
+_PHYS_DISK_RE = re.compile(r"^(nvme\d+n\d+|sd[a-z]+|hd[a-z]+|vd[a-z]+|xvd[a-z]+|mmcblk\d+)$")
+_DISK_IO_LOCK = threading.Lock()
 _DISK_IO_CACHE = {"ts": 0.0, "r_bytes": 0, "w_bytes": 0, "r_mbs": 0.0, "w_mbs": 0.0}
 _DISK_READ_HIST: List[float] = []
 _DISK_WRITE_HIST: List[float] = []
@@ -162,32 +177,52 @@ _DISK_READ_TS: float = 0.0
 _DISK_WRITE_TS: float = 0.0
 
 
-def _poll_disk_io():
-    now = time.monotonic()
-    if now - _DISK_IO_CACHE["ts"] < 0.8:
-        return
+def _read_physical_disk_bytes() -> Tuple[int, int]:
+    per = psutil.disk_io_counters(perdisk=True)
+    if per:
+        r_total = 0
+        w_total = 0
+        matched = False
+        for name, io in per.items():
+            if _PHYS_DISK_RE.match(name):
+                r_total += io.read_bytes
+                w_total += io.write_bytes
+                matched = True
+        if matched:
+            return r_total, w_total
     io = psutil.disk_io_counters()
-    if _DISK_IO_CACHE["ts"] > 0:
-        dt = now - _DISK_IO_CACHE["ts"]
-        _DISK_IO_CACHE["r_mbs"] = (io.read_bytes - _DISK_IO_CACHE["r_bytes"]) / dt / 1_048_576
-        _DISK_IO_CACHE["w_mbs"] = (io.write_bytes - _DISK_IO_CACHE["w_bytes"]) / dt / 1_048_576
-    _DISK_IO_CACHE["r_bytes"] = io.read_bytes
-    _DISK_IO_CACHE["w_bytes"] = io.write_bytes
-    _DISK_IO_CACHE["ts"] = now
+    return (io.read_bytes, io.write_bytes) if io else (0, 0)
+
+
+def _poll_disk_io():
+    with _DISK_IO_LOCK:
+        now = time.monotonic()
+        if now - _DISK_IO_CACHE["ts"] < 0.4:
+            return
+        r_bytes, w_bytes = _read_physical_disk_bytes()
+        if _DISK_IO_CACHE["ts"] > 0:
+            dt = now - _DISK_IO_CACHE["ts"]
+            if dt > 0:
+                _DISK_IO_CACHE["r_mbs"] = max(0, r_bytes - _DISK_IO_CACHE["r_bytes"]) / dt / 1_048_576
+                _DISK_IO_CACHE["w_mbs"] = max(0, w_bytes - _DISK_IO_CACHE["w_bytes"]) / dt / 1_048_576
+        _DISK_IO_CACHE["r_bytes"] = r_bytes
+        _DISK_IO_CACHE["w_bytes"] = w_bytes
+        _DISK_IO_CACHE["ts"] = now
 
 
 class DiskReadMBs(CustomDataSource):
     def as_numeric(self) -> float:
         global _DISK_READ_TS
         _poll_disk_io()
-        val = _DISK_IO_CACHE["r_mbs"]
-        now = time.monotonic()
-        if now - _DISK_READ_TS > 0.1:
-            _DISK_READ_TS = now
-            if len(_DISK_READ_HIST) != _HIST_SZ:
-                _DISK_READ_HIST[:] = [math.nan] * _HIST_SZ
-            _DISK_READ_HIST.append(val)
-            _DISK_READ_HIST.pop(0)
+        with _DISK_IO_LOCK:
+            val = _DISK_IO_CACHE["r_mbs"]
+            now = time.monotonic()
+            if now - _DISK_READ_TS > 0.1:
+                _DISK_READ_TS = now
+                if len(_DISK_READ_HIST) != _HIST_SZ:
+                    _DISK_READ_HIST[:] = [math.nan] * _HIST_SZ
+                _DISK_READ_HIST.append(val)
+                _DISK_READ_HIST.pop(0)
         return val
 
     def _raw(self) -> float:
@@ -198,21 +233,23 @@ class DiskReadMBs(CustomDataSource):
         return f"{self._raw():.1f}"
 
     def last_values(self) -> List[float]:
-        return list(_DISK_READ_HIST)
+        with _DISK_IO_LOCK:
+            return list(_DISK_READ_HIST)
 
 
 class DiskWriteMBs(CustomDataSource):
     def as_numeric(self) -> float:
         global _DISK_WRITE_TS
         _poll_disk_io()
-        val = _DISK_IO_CACHE["w_mbs"]
-        now = time.monotonic()
-        if now - _DISK_WRITE_TS > 0.1:
-            _DISK_WRITE_TS = now
-            if len(_DISK_WRITE_HIST) != _HIST_SZ:
-                _DISK_WRITE_HIST[:] = [math.nan] * _HIST_SZ
-            _DISK_WRITE_HIST.append(val)
-            _DISK_WRITE_HIST.pop(0)
+        with _DISK_IO_LOCK:
+            val = _DISK_IO_CACHE["w_mbs"]
+            now = time.monotonic()
+            if now - _DISK_WRITE_TS > 0.1:
+                _DISK_WRITE_TS = now
+                if len(_DISK_WRITE_HIST) != _HIST_SZ:
+                    _DISK_WRITE_HIST[:] = [math.nan] * _HIST_SZ
+                _DISK_WRITE_HIST.append(val)
+                _DISK_WRITE_HIST.pop(0)
         return val
 
     def _raw(self) -> float:
@@ -223,17 +260,21 @@ class DiskWriteMBs(CustomDataSource):
         return f"{self._raw():.1f}"
 
     def last_values(self) -> List[float]:
-        return list(_DISK_WRITE_HIST)
+        with _DISK_IO_LOCK:
+            return list(_DISK_WRITE_HIST)
 
 
 # ---------------------------------------------------------------------------
-# Power sensors  (GpuPowerW, CpuPowerW)
+# Power & Fan sensors  (GpuPowerW, CpuPowerW, CpuFanRPM)
 #
 # GpuPowerW: NVIDIA GPU power via pynvml (nvidia-ml-py).
 #   Install: pip install nvidia-ml-py
 #
 # CpuPowerW: AMD CPU Package Power Tracking (PPT) from the amdgpu hwmon
-#   driver, which exposes it as power1_input in milliwatts.
+#   driver. Handles both the APU mW quirk (e.g. 86000) and standard hwmon µW.
+#
+# CpuFanRPM: Direct RPM readout from the configured CPU_FAN hwmon channel
+#   (avoids sensors_python's stepped max-RPM percentage guesses).
 # ---------------------------------------------------------------------------
 
 # --- GPU power (pynvml) ---
@@ -245,6 +286,8 @@ try:
 except Exception:
     _NVML_OK = False
     _NVML_HANDLE = None
+
+_GPU_MEM_TOTAL_GIB: Optional[float] = None
 
 
 class GpuPowerW(CustomDataSource):
@@ -283,13 +326,84 @@ class CpuPowerW(CustomDataSource):
             return math.nan
         try:
             with open(_CPU_POWER_PATH) as f:
-                return int(f.read().strip()) / 1000.0  # mW → W
+                raw = int(f.read().strip())
+            # amdgpu APU PPT reports mW on current kernels; standard hwmon ABI is µW
+            return raw / 1_000_000.0 if raw > 1_000_000 else raw / 1000.0
         except Exception:
             return math.nan
 
     def as_string(self) -> str:
         v = self.as_numeric()
         return f"{v:.0f} W" if not math.isnan(v) else "N/A"
+
+    def last_values(self) -> List[float]:
+        return []
+
+
+# --- CPU fan RPM (cached hwmon sysfs path from config.yaml CPU_FAN) ---
+_CPU_FAN_PATH: Optional[str] = None
+
+
+def _resolve_cpu_fan_path() -> str:
+    global _CPU_FAN_PATH
+    if _CPU_FAN_PATH is not None:
+        return _CPU_FAN_PATH
+    try:
+        import library.config as _cfg
+        target = _cfg.CONFIG_DATA["config"].get("CPU_FAN", "AUTO")
+    except Exception:
+        target = "AUTO"
+
+    target_chip, target_fan = (target.split("/", 1) if "/" in target else (None, None))
+    found = ""
+    for hwmon_dir in sorted(glob.glob("/sys/class/hwmon/hwmon*/")):
+        name_f = os.path.join(hwmon_dir, "name")
+        if not os.path.exists(name_f):
+            continue
+        try:
+            with open(name_f) as f:
+                chip = f.read().strip()
+        except OSError:
+            continue
+        if target_chip and chip != target_chip:
+            continue
+        for inp in sorted(glob.glob(os.path.join(hwmon_dir, "fan*_input"))):
+            base = inp[:-len("_input")]
+            label_f = base + "_label"
+            label = os.path.basename(base)
+            if os.path.exists(label_f):
+                try:
+                    with open(label_f) as f:
+                        label = f.read().strip() or label
+                except OSError:
+                    pass
+            if target_fan:
+                if label == target_fan or os.path.basename(base) == target_fan:
+                    found = inp
+                    break
+            elif "cpu" in label.lower() or "proc" in label.lower():
+                found = inp
+                break
+        if found:
+            break
+    _CPU_FAN_PATH = found
+    return _CPU_FAN_PATH
+
+
+class CpuFanRPM(CustomDataSource):
+    def as_numeric(self) -> float:
+        path = _resolve_cpu_fan_path()
+        if not path:
+            return math.nan
+        try:
+            with open(path) as f:
+                return float(int(f.read().strip()))
+        except Exception:
+            return math.nan
+
+    def as_string(self) -> str:
+        v = self.as_numeric()
+        return f"{v:.0f} RPM" if not math.isnan(v) else "N/A"
 
     def last_values(self) -> List[float]:
         return []
@@ -315,10 +429,14 @@ class GpuMemUsedGB(CustomDataSource):
 
 class GpuMemTotalGB(CustomDataSource):
     def as_numeric(self) -> float:
+        global _GPU_MEM_TOTAL_GIB
+        if _GPU_MEM_TOTAL_GIB is not None:
+            return _GPU_MEM_TOTAL_GIB
         if not _NVML_OK:
             return math.nan
         try:
-            return _nvml.nvmlDeviceGetMemoryInfo(_NVML_HANDLE).total / 1_073_741_824
+            _GPU_MEM_TOTAL_GIB = _nvml.nvmlDeviceGetMemoryInfo(_NVML_HANDLE).total / 1_073_741_824
+            return _GPU_MEM_TOTAL_GIB
         except Exception:
             return math.nan
 

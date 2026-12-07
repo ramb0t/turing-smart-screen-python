@@ -28,8 +28,16 @@ from collections import namedtuple
 from enum import IntEnum, auto
 from typing import Tuple
 
-# Nvidia GPU
-import GPUtil
+# Nvidia GPU: prefer pynvml (in-process NVML, avoids spawning nvidia-smi every cycle),
+# falling back to GPUtil only when pynvml is unavailable.
+try:
+    import pynvml as _pynvml
+    _pynvml.nvmlInit()
+    _NVML_HANDLES = [_pynvml.nvmlDeviceGetHandleByIndex(i) for i in range(_pynvml.nvmlDeviceGetCount())]
+except Exception:
+    _pynvml = None
+    _NVML_HANDLES = []
+
 # CPU & disk sensors
 import psutil
 
@@ -245,7 +253,34 @@ class GpuNvidia(sensors.Gpu):
     @staticmethod
     def stats() -> Tuple[
         float, float, float, float, float]:  # load (%) / used mem (%) / used mem (Mb) / total mem (Mb) / temp (°C)
-        # Unlike other sensors, Nvidia GPU with GPUtil pulls in all the stats at once
+        if _pynvml and _NVML_HANDLES:
+            loads, mem_used, mem_total, temps = [], [], [], []
+            for h in _NVML_HANDLES:
+                try:
+                    loads.append(float(_pynvml.nvmlDeviceGetUtilizationRates(h).gpu))
+                except Exception:
+                    pass
+                try:
+                    mi = _pynvml.nvmlDeviceGetMemoryInfo(h)
+                    mem_used.append(mi.used / 1_048_576.0)
+                    mem_total.append(mi.total / 1_048_576.0)
+                except Exception:
+                    pass
+                try:
+                    temps.append(float(_pynvml.nvmlDeviceGetTemperature(h, _pynvml.NVML_TEMPERATURE_GPU)))
+                except Exception:
+                    pass
+
+            memory_used_mb = sum(mem_used) / len(mem_used) if mem_used else math.nan
+            memory_total_mb = sum(mem_total) / len(mem_total) if mem_total else math.nan
+            memory_percentage = (memory_used_mb / memory_total_mb) * 100.0 if (
+                mem_used and mem_total and memory_total_mb > 0) else math.nan
+            load = sum(loads) / len(loads) if loads else math.nan
+            temperature = sum(temps) / len(temps) if temps else math.nan
+            return load, memory_percentage, memory_used_mb, memory_total_mb, temperature
+
+        # Fallback: GPUtil spawns nvidia-smi
+        import GPUtil
         nvidia_gpus = GPUtil.getGPUs()
 
         try:
@@ -286,6 +321,11 @@ class GpuNvidia(sensors.Gpu):
 
     @staticmethod
     def fan_percent() -> float:
+        if _pynvml and _NVML_HANDLES:
+            try:
+                return float(_pynvml.nvmlDeviceGetFanSpeed(_NVML_HANDLES[0]))
+            except Exception:
+                pass
         try:
             fans = sensors_fans()
             if fans:
@@ -305,7 +345,10 @@ class GpuNvidia(sensors.Gpu):
 
     @staticmethod
     def is_available() -> bool:
+        if _pynvml and _NVML_HANDLES:
+            return True
         try:
+            import GPUtil
             return len(GPUtil.getGPUs()) > 0
         except:
             return False

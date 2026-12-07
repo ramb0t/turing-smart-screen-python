@@ -71,9 +71,10 @@ MAX_CONSECUTIVE_USB_ERRORS = 10
 
 # Frame coalescing: a changed frame is sent FRAME_SETTLE_S after its first change, so the rest
 # of a burst of element updates lands in the same frame, and never more often than once per
-# FRAME_MIN_INTERVAL_S.
-FRAME_SETTLE_S = 0.05
-FRAME_MIN_INTERVAL_S = 0.1
+# FRAME_MIN_INTERVAL_S. Sensor threads are staggered 0.25 s apart at 1+ s intervals, so ~0.85 s
+# collapses a full 1 Hz cycle into a single PNG encode + USB transfer instead of 4-6/s.
+FRAME_SETTLE_S = 0.08
+FRAME_MIN_INTERVAL_S = 0.85
 
 
 def _resp_ok(resp: Optional[bytes]) -> bool:
@@ -1048,11 +1049,11 @@ class LcdCommTuringUSB(LcdComm):
 
     def ScreenOn(self):
         # Turing USB models do not implement a "screen off" command (that we know of): using SetBrightness() instead
-        self.SetBrightness()
         with self._state_lock:
             was_off, self._screen_off = self._screen_off, False
         if was_off:
-            # ScreenOff() cleared the display: send the current frame again
+            # ScreenOff() turned brightness to 0 and cleared the display: restore and resend frame
+            self.SetBrightness()
             self._frame_changed.set()
 
     def SetBrightness(self, level: int = 25):

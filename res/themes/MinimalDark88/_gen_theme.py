@@ -63,8 +63,9 @@ def _core_bar(lines, core, x, y):
 
 
 # --- helpers for built-in sensors ------------------------------------------
-def text(*, x, y, font, size, color, anchor="lt", show_unit=True, indent=8):
+def text(*, x, y, font, size, color, anchor="lt", show_unit=True, fmt=None, indent=8):
     pad = " " * indent
+    fmt_line = f'\n        FORMAT: "{fmt}"' if fmt else ""
     return dedent(f"""\
         SHOW: True
         SHOW_UNIT: {show_unit}
@@ -74,7 +75,7 @@ def text(*, x, y, font, size, color, anchor="lt", show_unit=True, indent=8):
         FONT_SIZE: {size}
         FONT_COLOR: {color}
         BACKGROUND_IMAGE: {BG}
-        ANCHOR: {anchor}""").replace("\n", "\n" + pad)
+        ANCHOR: {anchor}""" + fmt_line).replace("\n", "\n" + pad)
 
 
 def bar(*, x, y, w, h, color=ACCENT, indent=8):
@@ -128,7 +129,7 @@ def _ctext(x, y, font, size, color, anchor="lt"):
         ANCHOR: {anchor}""").replace("\n", "\n        ")
 
 
-def _cgraph(x, y, w, h, max_v, color=ACCENT):
+def _cline(x, y, w, h, max_v=100, autoscale=True, color=GRAPH_LINE):
     return dedent(f"""\
         SHOW: True
         X: {x}
@@ -137,20 +138,6 @@ def _cgraph(x, y, w, h, max_v, color=ACCENT):
         HEIGHT: {h}
         MIN_VALUE: 0
         MAX_VALUE: {max_v}
-        BAR_COLOR: {color}
-        BAR_OUTLINE: False
-        BACKGROUND_COLOR: {BAR_BG}""").replace("\n", "\n        ")
-
-
-def _cline(x, y, w, h, autoscale=True, color=GRAPH_LINE):
-    return dedent(f"""\
-        SHOW: True
-        X: {x}
-        Y: {y}
-        WIDTH: {w}
-        HEIGHT: {h}
-        MIN_VALUE: 0
-        MAX_VALUE: 100
         HISTORY_SIZE: 120
         AUTOSCALE: {autoscale}
         LINE_COLOR: {color}
@@ -170,6 +157,11 @@ CUSTOM_BLOCK = f"""  CUSTOM:
       TEXT:
         {_ctext(460, 652, FONT_BOLD, 24, ACCENT_DIM, anchor="rt")}
 
+    # CPU fan in actual RPM (replaces built-in guessed-max %)
+    CpuFanRPM:
+      TEXT:
+        {_ctext(460, 207, FONT_REG, 20, TXT_DIM, anchor="rt")}
+
     # GPU memory in GB (replaces built-in MB readout)
     GpuMemUsedGB:
       TEXT:
@@ -178,7 +170,7 @@ CUSTOM_BLOCK = f"""  CUSTOM:
       TEXT:
         {_ctext(460, 758, FONT_REG, 22, TXT_DIM, anchor="rt")}
 
-    # Memory GB (framework hardcodes MB; these show GB at 1 d.p.)
+    # Memory GB (framework hardcodes MB; these show GiB at 1 d.p.)
     MemUsedGB:
       TEXT:
         {_ctext(20, 1050, FONT_BOLD, 32, ACCENT)}
@@ -187,16 +179,17 @@ CUSTOM_BLOCK = f"""  CUSTOM:
         {_ctext(20, 1086, FONT_REG, 18, TXT_DIM)}
 
     # Disk I/O speeds with history line graphs (DISK card 1524..1918)
+    # MAX_VALUE=7000 (MB/s) so AUTOSCALE doesn't clip NVMe bursts
     DiskReadMBs:
       TEXT:
-        {_ctext(460, 1686, FONT_BOLD, 22, ACCENT, anchor="rt")}
+        {_ctext(460, 1688, FONT_BOLD, 22, ACCENT, anchor="rt")}
       LINE_GRAPH:
-        {_cline(20, 1710, 440, 72)}
+        {_cline(20, 1712, 440, 72, max_v=7000)}
     DiskWriteMBs:
       TEXT:
-        {_ctext(460, 1794, FONT_BOLD, 22, ACCENT_DIM, anchor="rt")}
+        {_ctext(460, 1798, FONT_BOLD, 22, ACCENT_DIM, anchor="rt")}
       LINE_GRAPH:
-        {_cline(20, 1818, 440, 72, color=ACCENT_DIM)}"""
+        {_cline(20, 1822, 440, 72, max_v=7000, color=ACCENT_DIM)}"""
 
 
 def percore_lines() -> str:
@@ -239,15 +232,13 @@ STATS:
     INTERVAL: 1
     HOUR:
       TEXT:
-        {text(x=20, y=8, font=FONT_EBOLD, size=60, color=TXT)}
+        {text(x=20, y=8, font=FONT_EBOLD, size=60, color=TXT, fmt="HH:mm:ss")}
     DAY:
       TEXT:
-        {text(x=460, y=10, font=FONT_REG, size=22, color=TXT_DIM, anchor="rt")}
-    DATE:
-      TEXT:
-        {text(x=460, y=42, font=FONT_REG, size=18, color=TXT_DIM, anchor="rt")}
+        {text(x=460, y=28, font=FONT_REG, size=22, color=TXT_DIM, anchor="rt", fmt="EEE, d MMM")}
 
   # ── CPU  (card 82..640, HDR_H=36, divider at 118) ────────────────────────
+  # CpuPowerW and CpuFanRPM shown via CUSTOM below.
   CPU:
     PERCENTAGE:
       INTERVAL: 1
@@ -265,13 +256,9 @@ STATS:
       INTERVAL: 1
       TEXT:
         {text(x=20, y=202, font=FONT_BOLD, size=28, color=ACCENT)}
-    FAN_SPEED:
-      INTERVAL: 3
-      TEXT:
-        {text(x=460, y=207, font=FONT_REG, size=20, color=TXT_DIM, anchor="rt")}
 
   # ── GPU  (card 644..1000, HDR_H=36, divider at 680) ──────────────────────
-  # GpuPowerW in header, GpuMemUsedGB/TotalGB via CUSTOM (built-ins hidden)
+  # GpuPowerW in header, GpuMemUsedGB/TotalGB via CUSTOM (built-ins hidden by default.yaml)
   GPU:
     INTERVAL: 1
     PERCENTAGE:
@@ -287,10 +274,6 @@ STATS:
     MEMORY_PERCENT:
       GRAPH:
         {bar(x=20, y=830, w=440, h=14, color=ACCENT_DIM)}
-    MEMORY_USED:
-      SHOW: False
-    MEMORY_TOTAL:
-      SHOW: False
 
   # ── MEMORY  (card 1004..1174, HDR_H=36, divider at 1040) ─────────────────
   # MemUsedGB / MemTotalGB shown via CUSTOM sensors; built-in USED/TOTAL hidden.
@@ -311,6 +294,7 @@ STATS:
         SHOW: False
 
   # ── NET  (card 1178..1520, HDR_H=36, divider at 1214) ────────────────────
+  # MAX_VALUE=312500000 (2.5 Gbps in B/s) so AUTOSCALE doesn't clip at 1 MB/s
   NET:
     INTERVAL: 2
     ETH:
@@ -324,7 +308,7 @@ STATS:
           WIDTH: 440
           HEIGHT: 112
           MIN_VALUE: 0
-          MAX_VALUE: 1000000
+          MAX_VALUE: 312500000
           HISTORY_SIZE: 120
           AUTOSCALE: True
           LINE_COLOR: {GRAPH_LINE}
@@ -333,7 +317,7 @@ STATS:
           BACKGROUND_IMAGE: {BG}
       UPLOAD:
         TEXT:
-          {text(x=460, y=1366, font=FONT_BOLD, size=22, color=ACCENT, anchor="rt", indent=10)}
+          {text(x=460, y=1366, font=FONT_BOLD, size=22, color=ACCENT_DIM, anchor="rt", indent=10)}
         LINE_GRAPH:
           SHOW: True
           X: 20
@@ -341,7 +325,7 @@ STATS:
           WIDTH: 440
           HEIGHT: 112
           MIN_VALUE: 0
-          MAX_VALUE: 1000000
+          MAX_VALUE: 312500000
           HISTORY_SIZE: 120
           AUTOSCALE: True
           LINE_COLOR: {ACCENT_DIM}
@@ -359,10 +343,10 @@ STATS:
       GRAPH:
         {bar(x=20, y=1625, w=440, h=22)}
       TEXT:
-        {text(x=20, y=1660, font=FONT_REG, size=20, color=TXT_DIM)}
+        {text(x=20, y=1652, font=FONT_REG, size=20, color=TXT_DIM)}
     TOTAL:
       TEXT:
-        {text(x=460, y=1660, font=FONT_REG, size=20, color=TXT_DIM, anchor="rt")}
+        {text(x=460, y=1652, font=FONT_REG, size=20, color=TXT_DIM, anchor="rt")}
 
 {CUSTOM_BLOCK}
 {percore_lines()}
