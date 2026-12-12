@@ -57,10 +57,10 @@ group (which `ben` is in) read/write on the 8.8" display:
 SUBSYSTEM=="usb", ATTR{idVendor}=="1cbe", ATTR{idProduct}=="0088", MODE="0660", GROUP="dialout"
 ```
 
-The venv needs one package beyond `requirements.txt`: `nvidia-ml-py`, for the GPU power and memory
-readings (they show `N/A` without it). The venv uses the system Python, so rebuild it when a Fedora
-upgrade changes the Python minor version:
+The venv needs one package beyond `requirements.txt`: `nvidia-ml-py`, for the GPU power, stats and
+memory readings (they show `N/A` without it). It is pinned to a standalone `uv`-managed Python 3.14
+so Fedora system Python upgrades (e.g. 3.15+) don't break it. To rebuild:
 
 ```bash
-python -m venv --clear venv && venv/bin/pip install -r requirements.txt nvidia-ml-py
+uv venv --python 3.14 --clear venv && uv pip install --python venv/bin/python -r requirements.txt nvidia-ml-py
 ```
